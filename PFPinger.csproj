@@ -14,14 +14,4 @@
     <None Include="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <Target Name="ScrambleToken" BeforeTargets="BeforeCompile;CoreCompile">
-    <PropertyGroup>
-      <TokenSource>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Token.g.cs</TokenSource>
-    </PropertyGroup>
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build\scramble-token.ps1&quot; -In &quot;$(MSBuildProjectDirectory)\token.txt&quot; -Out &quot;$(TokenSource)&quot;" />
-    <ItemGroup>
-      <Compile Include="$(TokenSource)" />
-      <FileWrites Include="$(TokenSource)" />
-    </ItemGroup>
-  </Target>
 </Project>
