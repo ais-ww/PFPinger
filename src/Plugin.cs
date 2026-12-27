@@ -249,20 +249,27 @@ public sealed class Plugin : IDalamudPlugin
             ? (job.Abbreviation.ToString(), CultureInfo.InvariantCulture.TextInfo.ToTitleCase(job.Name.ToString()))
             : ("?", "?");
 
+    private string? WorldName(uint id) =>
+        id > 0 && data.GetExcelSheet<World>(ClientLanguage.English).GetRowOrDefault(id) is { } world
+            ? world.Name.ToString()
+            : null;
+
     private static string Icon(IReadOnlyDictionary<string, string> emoji, string name) =>
         emoji.TryGetValue(name, out var markup) ? markup + " " : "";
 
     private void NotifyMembers(PartyChange change, int size)
     {
-        var members = change.Joined.Select(m => (m.Name, Job: JobName(m.JobId), Joined: true))
-            .Concat(change.Left.Select(m => (m.Name, Job: JobName(m.JobId), Joined: false)))
+        var members = change.Joined.Select(m => (m.Name, World: WorldName(m.WorldId), Job: JobName(m.JobId), Joined: true))
+            .Concat(change.Left.Select(m => (m.Name, World: WorldName(m.WorldId), Job: JobName(m.JobId), Joined: false)))
             .ToList();
         Notify(async () =>
         {
             var emoji = await discord.Emoji();
             return Icon(emoji, "recruiting") + $"({size}/{PartyWatcher.FullParty}) " + string.Join("\n", members.Select(m =>
                 Icon(emoji, m.Job.Short)
-                + (m.Joined ? $"**{m.Name}** joined as {m.Job.Full}." : $"**{m.Name}** ({m.Job.Full}) left the party.")));
+                + (m.Joined
+                    ? $"**{m.Name}**{(m.World is null ? "" : $" ({m.World})")} joined as {m.Job.Full}."
+                    : $"**{m.Name}** ({(m.World is null ? "" : m.World + ", ")}{m.Job.Full}) left the party.")));
         });
     }
 

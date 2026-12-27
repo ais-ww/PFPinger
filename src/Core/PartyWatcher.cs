@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace PFPinger.Core;
 
-public readonly record struct Member(ulong Id, string Name, uint JobId);
+public readonly record struct Member(ulong Id, string Name, uint JobId, uint WorldId = 0);
 
 public sealed record PartyChange(IReadOnlyList<Member> Joined, IReadOnlyList<Member> Left, bool BecameFull, bool Disbanded);
 

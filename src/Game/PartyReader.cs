@@ -28,13 +28,13 @@ internal static class PartyReader
             {
                 var member = InfoProxyCrossRealm.GetGroupMember(i, group);
                 if (member != null)
-                    members.Add(new Member(member->ContentId, member->NameString, member->ClassJobId));
+                    members.Add(new Member(member->ContentId, member->NameString, member->ClassJobId, (uint)member->HomeWorld));
             }
         }
         else
         {
             foreach (var member in partyList)
-                members.Add(new Member((ulong)member.ContentId, member.Name.TextValue, member.ClassJob.RowId));
+                members.Add(new Member((ulong)member.ContentId, member.Name.TextValue, member.ClassJob.RowId, member.World.RowId));
         }
 
         return members;
