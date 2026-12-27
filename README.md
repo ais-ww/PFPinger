@@ -1,3 +1,5 @@
+<img src="images/icon.png" width="128" alt="PFPinger icon">
+
 # PFPinger
 
 A Dalamud plugin for Final Fantasy XIV.
