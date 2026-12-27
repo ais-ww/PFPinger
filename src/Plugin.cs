@@ -221,7 +221,7 @@ public sealed class Plugin : IDalamudPlugin
 
         lastFull = Environment.TickCount64;
         var name = DutyName();
-        var text = name is null ? "Your party is full!" : $"Your party for {name} is full!";
+        var text = name is null ? "Your party is full!" : $"Your party for **{name}** is full!";
         Notify(async () => Icon(await discord.Emoji(), "waiting") + text);
     }
 
