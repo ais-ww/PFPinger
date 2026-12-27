@@ -207,9 +207,9 @@ public sealed class Plugin : IDalamudPlugin
         if (reason != PartyEnd.Left)
         {
             var (icon, text) = reason == PartyEnd.Kicked
-                ? ("kicked", "You have been kicked from the party.")
+                ? ("disbanded", "You have been kicked from the party.")
                 : ("disbanded", "Your party was disbanded.");
-            Notify(async () => Icon(await discord.Emoji(), icon) + text);
+            Notify(async () => Icon(await discord.Emoji(), icon, "disband") + text);
         }
 
         TurnOff("the party is over");
@@ -254,8 +254,16 @@ public sealed class Plugin : IDalamudPlugin
             ? world.Name.ToString()
             : null;
 
-    private static string Icon(IReadOnlyDictionary<string, string> emoji, string name) =>
-        emoji.TryGetValue(name, out var markup) ? markup + " " : "";
+    private static string Icon(IReadOnlyDictionary<string, string> emoji, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (emoji.TryGetValue(name, out var markup))
+                return markup + " ";
+        }
+
+        return "";
+    }
 
     private void NotifyMembers(PartyChange change, int size)
     {
@@ -266,7 +274,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             var emoji = await discord.Emoji();
             return Icon(emoji, "recruiting") + $"({size}/{PartyWatcher.FullParty}) " + string.Join("\n", members.Select(m =>
-                Icon(emoji, m.Job.Short)
+                Icon(emoji, m.Joined ? m.Job.Short : "disconnected")
                 + (m.Joined
                     ? $"**{m.Name}**{(m.World is null ? "" : $" ({m.World})")} joined as {m.Job.Full}."
                     : $"**{m.Name}** ({(m.World is null ? "" : m.World + ", ")}{m.Job.Full}) left the party.")));
