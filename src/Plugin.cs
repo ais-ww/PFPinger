@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Dalamud.Game;
@@ -244,10 +243,10 @@ public sealed class Plugin : IDalamudPlugin
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private (string Short, string Full) JobName(uint id) =>
+    private string JobAbbreviation(uint id) =>
         data.GetExcelSheet<ClassJob>(ClientLanguage.English).GetRowOrDefault(id) is { } job
-            ? (job.Abbreviation.ToString(), CultureInfo.InvariantCulture.TextInfo.ToTitleCase(job.Name.ToString()))
-            : ("?", "?");
+            ? job.Abbreviation.ToString()
+            : "?";
 
     private string? WorldName(uint id) =>
         id > 0 && data.GetExcelSheet<World>(ClientLanguage.English).GetRowOrDefault(id) is { } world
@@ -267,17 +266,16 @@ public sealed class Plugin : IDalamudPlugin
 
     private void NotifyMembers(PartyChange change, int size)
     {
-        var members = change.Joined.Select(m => (m.Name, World: WorldName(m.WorldId), Job: JobName(m.JobId), Joined: true))
-            .Concat(change.Left.Select(m => (m.Name, World: WorldName(m.WorldId), Job: JobName(m.JobId), Joined: false)))
+        var members = change.Joined.Select(m => (m.Name, World: WorldName(m.WorldId), Job: JobAbbreviation(m.JobId), Joined: true))
+            .Concat(change.Left.Select(m => (m.Name, World: WorldName(m.WorldId), Job: JobAbbreviation(m.JobId), Joined: false)))
             .ToList();
         Notify(async () =>
         {
             var emoji = await discord.Emoji();
-            return Icon(emoji, "recruiting") + $"({size}/{PartyWatcher.FullParty}) " + string.Join("\n", members.Select(m =>
-                Icon(emoji, m.Joined ? m.Job.Short : "disconnected")
-                + (m.Joined
-                    ? $"**{m.Name}**{(m.World is null ? "" : $" ({m.World})")} joined as {m.Job.Full}."
-                    : $"**{m.Name}** ({(m.World is null ? "" : m.World + ", ")}{m.Job.Full}) left the party.")));
+            var header = Icon(emoji, members.Any(m => m.Joined) ? "recruiting" : "disconnected");
+            return header + $"({size}/{PartyWatcher.FullParty}) " + string.Join("\n", members.Select(m =>
+                Icon(emoji, m.Job)
+                + $"**{m.Name}**{(m.World is null ? "" : $" ({m.World})")} {(m.Joined ? "joined." : "left the party.")}"));
         });
     }
 
