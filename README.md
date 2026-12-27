@@ -11,5 +11,5 @@ Type `/pfp` to turn it on.
 ## Repository
 
 ```
-https://raw.githubusercontent.com/ais-ww/PFPinger/main/repo.json
+https://raw.githubusercontent.com/ais-ww/MainRepo/main/repo.json
 ```
