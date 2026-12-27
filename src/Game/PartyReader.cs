@@ -16,6 +16,18 @@ internal static class PartyReader
         return partyList.Length == 0 || (ulong?)partyList[(int)partyList.PartyLeaderIndex]?.ContentId == self;
     }
 
+    public static unsafe int[]? ReadGroups()
+    {
+        var crossRealm = InfoProxyCrossRealm.Instance();
+        if (crossRealm == null || !crossRealm->IsInCrossRealmParty || crossRealm->GroupCount < 2)
+            return null;
+
+        var sizes = new int[crossRealm->GroupCount];
+        for (var i = 0; i < sizes.Length; i++)
+            sizes[i] = (int)InfoProxyCrossRealm.GetGroupMemberCount(i);
+        return sizes;
+    }
+
     public static unsafe List<Member> Read(IPartyList partyList)
     {
         var members = new List<Member>();

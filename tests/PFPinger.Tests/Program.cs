@@ -36,4 +36,29 @@ Check("a cross-world disband reads as a disband", PartyEnds.FromLogMessage(7448)
 Check("leaving yourself reads as leaving", PartyEnds.FromLogMessage(70) == PartyEnd.Left);
 Check("other messages say nothing", PartyEnds.FromLogMessage(60) is null);
 
+AllianceWatcher Alliance(params int[] groups)
+{
+    var watcher = new AllianceWatcher();
+    watcher.Update(groups);
+    return watcher;
+}
+
+Check("the first look at an alliance reports nothing", new AllianceWatcher().Update([8, 8, 8]) is { GroupsFilled.Count: 0, Full: false });
+Check("a group reaching eight is reported", Alliance(8, 7, 2).Update([8, 8, 2]) is { GroupsFilled: [2], Full: false });
+Check("the last group filling is a full alliance", Alliance(8, 8, 7).Update([8, 8, 8]) is { GroupsFilled: [3], Full: true });
+Check("a full alliance is not reported again", Alliance(8, 8, 8).Update([8, 8, 8]) is { GroupsFilled.Count: 0, Full: false });
+Check("people joining a group that is not full report nothing", Alliance(3, 0, 0).Update([5, 1, 0]) is { GroupsFilled.Count: 0, Full: false });
+Check("a spot filled again is reported again", Alliance(8, 7, 0).Update([8, 8, 0]) is { GroupsFilled: [2] });
+Check("the alliance forming is not a group filling", Alliance(8).Update([8, 1, 0]) is { GroupsFilled.Count: 0, Full: false });
+Check("leaving the alliance and coming back reports nothing", new AllianceWatcher().Also(w => w.Update([8, 8, 8])).Also(w => w.Update(null)).Update([8, 8, 8]) is { Full: false });
+
 return failures;
+
+static class WatcherExtensions
+{
+    public static T Also<T>(this T value, Action<T> action)
+    {
+        action(value);
+        return value;
+    }
+}

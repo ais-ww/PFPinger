@@ -39,6 +39,8 @@ public sealed class Plugin : IDalamudPlugin
     private PartyWatcher watcher = new();
     private bool active;
     private bool inDuty;
+    private bool inAlliance;
+    private AllianceWatcher allianceWatcher = new();
     private (AgentLookingForGroup.DutyCategory Category, ushort Id)? listing;
     private long nextLook;
     private long lastFull = -60_000;
@@ -134,7 +136,12 @@ public sealed class Plugin : IDalamudPlugin
     private void OnLogMessage(ILogMessage message)
     {
         if (message.LogMessageId is 983 or 984 or 7451 or 7452)
-            PartyFull();
+        {
+            if (inAlliance)
+                AllianceFull();
+            else
+                PartyFull();
+        }
         else if (PartyEnds.FromLogMessage(message.LogMessageId) is { } reason)
             lastEnd = (reason, Environment.TickCount64);
     }
@@ -148,6 +155,7 @@ public sealed class Plugin : IDalamudPlugin
         if (!player.IsLoaded)
         {
             watcher = new PartyWatcher();
+            allianceWatcher = new AllianceWatcher();
             listing = null;
             return;
         }
@@ -160,6 +168,7 @@ public sealed class Plugin : IDalamudPlugin
                 TurnOff("you entered a duty");
             inDuty = true;
             watcher = new PartyWatcher();
+            allianceWatcher = new AllianceWatcher();
             return;
         }
 
@@ -171,6 +180,9 @@ public sealed class Plugin : IDalamudPlugin
         var party = PartyReader.Read(partyList);
         var recruiting = condition[ConditionFlag.UsingPartyFinder] && PartyReader.IsLeader(partyList, player.ContentId);
         var change = watcher.Update(party, player.ContentId, recruiting);
+        var groups = PartyReader.ReadGroups();
+        inAlliance = groups is not null;
+        var allianceChange = allianceWatcher.Update(groups);
 
         var wasListed = listing is not null;
         if (DutyReader.Read(recruiting, party, player.ContentId) is { } seen)
@@ -186,6 +198,12 @@ public sealed class Plugin : IDalamudPlugin
 
         if (change.Disbanded)
             endedAt = Environment.TickCount64;
+
+        if (inAlliance)
+        {
+            NotifyAlliance(allianceChange);
+            return;
+        }
 
         if (configuration.NotifyMembers && change.Joined.Count + change.Left.Count > 0)
             NotifyMembers(change, Math.Max(party.Count, 1));
@@ -224,6 +242,37 @@ public sealed class Plugin : IDalamudPlugin
         var text = name is null ? "Your party is full!" : $"Your party for **{name}** is full!";
         Notify(async () => Icon(await discord.Emoji(), "waiting") + text);
     }
+
+    private void NotifyAlliance(AllianceChange change)
+    {
+        var name = DutyName();
+        var lines = change.GroupsFilled
+            .Select(group => name is null ? $"Party {group} is full!" : $"Party {group} for **{name}** is full!")
+            .ToList();
+        if (change.Full && Environment.TickCount64 - lastFull >= 30_000)
+        {
+            lastFull = Environment.TickCount64;
+            lines.Add(AllianceFullText(name));
+        }
+
+        if (lines.Count == 0)
+            return;
+
+        Notify(async () => Icon(await discord.Emoji(), "waiting") + string.Join("\n", lines));
+    }
+
+    private void AllianceFull()
+    {
+        if (!active || Environment.TickCount64 - lastFull < 30_000)
+            return;
+
+        lastFull = Environment.TickCount64;
+        var text = AllianceFullText(DutyName());
+        Notify(async () => Icon(await discord.Emoji(), "waiting") + text);
+    }
+
+    private static string AllianceFullText(string? name) =>
+        name is null ? "Your alliance is full!" : $"Your alliance for **{name}** is full!";
 
     private string? DutyName()
     {
