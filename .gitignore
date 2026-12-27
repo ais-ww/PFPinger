@@ -1,0 +1,7 @@
+token.txt
+bin/
+obj/
+*.user
+.vs/
+design/
+images/logo.png

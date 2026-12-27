@@ -1,0 +1,14 @@
+{
+  "Author": "Ais",
+  "Name": "PFPinger",
+  "Punchline": "Discord notifications for your Party Finder group.",
+  "Description": "Sends you a Discord message about your Party Finder group status while you're away.\n\nType /pfp to turn it on. It switches off after each duty.",
+  "ApplicableVersion": "any",
+  "Tags": [
+    "party finder",
+    "discord",
+    "notification"
+  ],
+  "RepoUrl": "https://github.com/ais-ww/PFPinger",
+  "IconUrl": "https://raw.githubusercontent.com/ais-ww/PFPinger/main/images/icon.png"
+}
