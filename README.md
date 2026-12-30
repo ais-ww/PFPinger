@@ -1,4 +1,4 @@
-<img src="images/icon.png" width="128" alt="PFPinger icon">
+<img src="images/icon.png" width="96" alt="PFPinger icon">
 
 # PFPinger
 
