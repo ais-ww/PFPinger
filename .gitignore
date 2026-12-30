@@ -4,7 +4,6 @@ obj/
 *.user
 .vs/
 design/
-images/logo.png
 worker/node_modules/
 worker/.wrangler/
 worker/.dev.vars
